@@ -1,12 +1,14 @@
 // منطق التطبيق: عرض المحتوى من case-data.js + إدارة التنقّل بين المراحل + نظام الحركة (Motion).
 // لا تحتوي هذا الملف على أي بيانات خاصة بالحالة — كل المحتوى القابل للتغيير في case-data.js.
-// منطق التنقل نفسه (goToStep / hash routing) لم يتغيّر؛ طبقة العرض والحركة فقط هي ما يتغيّر هنا.
-// المرحلة الرابعة (renderStep4) لم تُمس إطلاقًا في هذه الجولة.
+// منطق التنقل نفسه (goToStep / hash routing) لم يتغيّر في جوهره؛ طبقة العرض والحركة فقط هي ما يتغيّر هنا.
+//
+// ترتيب المراحل الحالي (6 مراحل):
+// 1: الحالة  2: الترميم الفعلي  3: Design Brief  4: كيف يعمل مسار  5: من المعالجة إلى الملاءمة  6: الأثر
 
 (function () {
   "use strict";
 
-  var TOTAL_STEPS = 5;
+  var TOTAL_STEPS = 6;
 
   var ICONS = {
     check:
@@ -40,7 +42,8 @@
   }
 
   /* ===== عرض المرحلة 1: الحالة =====
-     الترتيب: مسار (عنوان) → عنوان ثانوي (kicker) → نص سردي → صور → بطاقة الرقم → سؤال ختامي (نص عادٍ) */
+     الترتيب: مسار (عنوان) → عنوان ثانوي (kicker) → نص سردي → صور →
+     أبرز مظاهر التهالك (chips مختصرة) → سؤال ختامي (نص عادٍ) */
   function renderStep1(data) {
     var imagesHtml = data.images
       .map(function (img) {
@@ -56,61 +59,121 @@
       })
       .join("");
 
+    var highlights = data.conditionHighlights;
+    var chipsHtml = highlights.items
+      .map(function (item) { return '<div class="condition-chip">' + item + "</div>"; })
+      .join("");
+
     return (
       '<h2 class="step1-title">مسار</h2>' +
       '<p class="step1-subtitle">' + data.kicker + "</p>" +
       '<p class="narrative-text">' + data.narrative + "</p>" +
       '<div class="image-row">' + imagesHtml + "</div>" +
+      '<h3 class="section-subheading">' + highlights.heading + "</h3>" +
+      '<div class="condition-chips">' + chipsHtml + "</div>" +
+      '<p class="plain-statement">' + data.question + "</p>"
+    );
+  }
+
+  /* ===== عرض المرحلة 2: الترميم الفعلي =====
+     عنوان صغير → عنوان رئيسي → مقدمة → 3 كروت صور بعد الترميم (تتابع) →
+     عنوان فرعي "ماذا شمل الترميم؟" → 4 كروت أعمال (تتابع خفيف) → بطاقة التكلفة → سؤال انتقالي. */
+  function renderPhotoCard(img) {
+    return (
+      '<div class="card photo-card">' +
+        '<img src="' + img.src + '" alt="' + img.alt + '" loading="lazy" />' +
+        '<h3 class="card-title">' + img.title + "</h3>" +
+        '<p class="scope-desc">' + img.description + "</p>" +
+      "</div>"
+    );
+  }
+
+  // كل عنصر Accordion: صف قابل للنقر بالكامل (زر) + لوحة تفاصيل قابلة للطي.
+  // تبدأ اللوحات مغلقة بصريًا فقط عند نجاح JS (عبر الصنف js)؛ بدون JS تبقى
+  // اللوحات ضمن تدفق الصفحة الطبيعي وظاهرة بالكامل — راجع قاعدة CSS ‎.js .accordion-panel‎.
+  function renderAccordionItem(group, index) {
+    var headerId = "accordion-header-" + index;
+    var panelId = "accordion-panel-" + index;
+    return (
+      '<div class="accordion-item">' +
+        '<button type="button" class="accordion-trigger" id="' + headerId + '" aria-expanded="false" aria-controls="' + panelId + '">' +
+          '<span class="accordion-title">' + group.title + "</span>" +
+          '<span class="accordion-arrow" aria-hidden="true">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          "</span>" +
+        "</button>" +
+        '<div class="accordion-panel" id="' + panelId + '" role="region" aria-labelledby="' + headerId + '">' +
+          '<div class="accordion-panel-inner">' + listCheck(group.items) + "</div>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function renderStep2(data) {
+    var photosHtml = data.images.map(renderPhotoCard).join("");
+    var accordionHtml = data.workGroups.map(renderAccordionItem).join("");
+
+    return (
+      '<p class="step-eyebrow">' + data.kicker + "</p>" +
+      '<h2 class="step-heading">' + data.heading + "</h2>" +
+      '<p class="narrative-text">' + data.intro + "</p>" +
+      '<div class="impact-grid photo-cards">' + photosHtml + "</div>" +
+      '<h3 class="section-subheading">' + data.worksHeading + "</h3>" +
+      '<p class="helper-note">' + data.worksHint + "</p>" +
+      '<div class="accordion" id="works-accordion">' + accordionHtml + "</div>" +
       '<div class="card impact-card">' +
         '<div class="icon">' + ICONS.money + "</div>" +
-        '<div class="value">' + data.stat.value + "</div>" +
-        '<div class="title">' + data.stat.title + "</div>" +
-        '<div class="desc">' + data.stat.description + "</div>" +
+        '<div class="value">' + data.cost.value + "</div>" +
+        '<div class="title">' + data.cost.title + "</div>" +
+        '<div class="desc">' + data.cost.description + "</div>" +
       "</div>" +
       '<p class="plain-statement">' + data.question + "</p>"
     );
   }
 
-  /* ===== عرض المرحلة 2: المتطلبات / Design Brief =====
-     "أين يبدأ دور مسار" أصبحت الكارد الأساسي البارز، و"ما يعالجه الترميم" كارد مرافق أصغر
-     يحتوي أيضًا توضيح التكلفة، ويتضح أكثر عند hover. السؤال الختامي أصبح نصًا عاديًا. */
-  function renderStep2(data) {
+  /* ===== عرض المرحلة 3: المتطلبات / Design Brief — تصميم Brief Board =====
+     عنوان + وصف → لوحتا معلومات خفيفتان (الأسرة / حالة المسكن) → عنصر ربط
+     بصري بسيط → شريط خفيف "ما يعالجه الترميم" → اللوحة الرئيسية البارزة
+     "أين يبدأ دور مسار؟" → سؤال ختامي. لا توجد تكلفة في هذه المرحلة. */
+  function renderStep3(data) {
     return (
       '<h2 class="step-heading">' + data.heading + "</h2>" +
       '<p class="narrative-text">' + data.intro + "</p>" +
 
-      '<div class="grid-2">' +
-        '<div class="card">' +
+      '<div class="grid-2 brief-panels">' +
+        '<div class="brief-panel">' +
           '<h3 class="card-title">' + ICONS.people + "الأسرة</h3>" +
           listCheck(data.family) +
         "</div>" +
-        '<div class="card">' +
+        '<div class="brief-panel">' +
           '<h3 class="card-title">' + ICONS.shield + "حالة المسكن</h3>" +
           listCheck(data.homeCondition) +
         "</div>" +
       "</div>" +
 
-      '<div class="scope-cluster">' +
-        '<div class="card scope-card is-student">' +
-          '<h3 class="card-title is-student">' + ICONS.pencil + "أين يبدأ دور «مسار»؟</h3>" +
-          listCheck(data.masarScope) +
-        "</div>" +
-        '<div class="card scope-card is-approved">' +
-          '<h3 class="card-title is-approved">' + ICONS.shield + "ما يعالجه الترميم</h3>" +
-          '<div class="scope-card-body">' +
-            '<p class="scope-desc">' + data.renovationScope + "</p>" +
-            '<p class="budget-note">' + data.costNote + "</p>" +
-          "</div>" +
-        "</div>" +
+      '<div class="brief-connector" aria-hidden="true">' +
+        '<span class="brief-connector-line"></span>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      "</div>" +
+
+      '<div class="brief-strip">' +
+        '<span class="brief-strip-label">ما يعالجه الترميم</span>' +
+        '<p class="brief-strip-text">' + data.renovationScope + "</p>" +
+      "</div>" +
+
+      '<p class="brief-highlight-label">' + data.masarScopeLabel + "</p>" +
+      '<div class="brief-highlight">' +
+        '<h3 class="brief-highlight-title">أين يبدأ دور «مسار»؟</h3>' +
+        listCheck(data.masarScope) +
       "</div>" +
 
       '<p class="plain-statement">' + data.question + "</p>"
     );
   }
 
-  /* ===== عرض المرحلة 3: كيف يعمل مسار =====
+  /* ===== عرض المرحلة 4: كيف يعمل مسار =====
      الخطوات الثلاث أصبحت كروتًا مستقلة تتفاعل مع hover. الملاحظة أصبحت نصًا هادئًا خارج أي كارد. */
-  function renderStep3(data) {
+  function renderStep4(data) {
     var stepsHtml = data.steps
       .map(function (s, idx) {
         return (
@@ -130,69 +193,90 @@
     );
   }
 
-  /* ===== عرض المرحلة 4: من المعالجة إلى الملاءمة =====
-     غير مُعدَّلة إلا بالقدر اللازم لعرض صور الحالة الحقيقية والمقترح التصميمي
-     بدل صندوق "Placeholder" المؤقت. */
-  function renderDesignPlaceholder(sectionLabel) {
-    return (
-      '<div class="design-placeholder">' +
-        '<div class="icon">' + ICONS.pencil + "</div>" +
-        "<p>صورة/رندر المقترح التصميمي — " + sectionLabel + " — سيُضاف لاحقًا بعد اعتماد التصميم</p>" +
-      "</div>"
-    );
-  }
-
-  // لا تُستخدم كلمة "بعد" وحدها — المقترح تصوّر تصميمي ولم يُنفَّذ بعد.
-  function renderCompareImages(images) {
-    if (!images || !images.before || !images.proposed) return "";
+  /* ===== عرض المرحلة 5: من المعالجة إلى الملاءمة — Tabs موحّدة =====
+     3 مساحات (الصالة/المطبخ/السطح) كـTabs، كل مساحة بهيكل موحّد:
+     اسم المساحة → مقارنة صور (قبل يمين / المقترح يسار في RTL) → صف
+     "قرارات المصمم" (يمين) + "القيمة التصميمية" (يسار). لا تُستخدم كلمة
+     "بعد" وحدها للمقترح — المقترح تصوّر تصميمي ولم يُنفَّذ فعليًا. */
+  function renderSpaceCompare(space) {
     return (
       '<div class="compare-grid">' +
         '<figure class="compare-figure">' +
-          '<img src="' + images.before.src + '" alt="' + images.before.alt + '" loading="lazy" />' +
-          '<figcaption><p class="sub-block-title">الحالة قبل الترميم</p></figcaption>' +
+          '<img src="' + space.beforeImage.src + '" alt="' + space.beforeImage.alt + '" loading="lazy" />' +
+          '<figcaption><p class="sub-block-title">قبل</p></figcaption>' +
         "</figure>" +
         '<figure class="compare-figure is-proposed">' +
-          '<img src="' + images.proposed.src + '" alt="' + images.proposed.alt + '" loading="lazy" />' +
+          '<img src="' + space.proposedImage.src + '" alt="' + space.proposedImage.alt + '" loading="lazy" />' +
           '<figcaption><p class="sub-block-title">المقترح التصميمي عبر «مسار»</p></figcaption>' +
         "</figure>" +
       "</div>"
     );
   }
 
-  function renderStep4Section(section) {
-    var titleHtml = section.title ? '<p class="scope-desc"><strong>' + section.title + "</strong></p>" : "";
-    var questionHtml = section.question ? '<div class="problem-callout">' + section.question + "</div>" : "";
-    var alertHtml = section.alert ? '<div class="problem-callout">' + section.alert + "</div>" : "";
-    var imagesHtml = section.images ? renderCompareImages(section.images) : renderDesignPlaceholder(section.label);
+  function renderValueItems(values) {
+    var itemsHtml = values
+      .map(function (v) {
+        var descHtml = v.description ? '<p class="value-item-desc">' + v.description + "</p>" : "";
+        return (
+          '<div class="value-item">' +
+            '<p class="value-item-title">' + v.title + "</p>" +
+            descHtml +
+          "</div>"
+        );
+      })
+      .join("");
+    return '<div class="value-items">' + itemsHtml + "</div>";
+  }
 
+  function renderSpaceTab(space, index) {
+    var activeAttrs = index === 0 ? ' is-active" aria-selected="true"' : '" aria-selected="false"';
     return (
-      '<div class="card">' +
-        '<h3 class="card-title">' + ICONS.pencil + section.label + "</h3>" +
-        titleHtml +
-        questionHtml +
-        imagesHtml +
-        '<p class="sub-block-title">قرارات المصمم</p>' +
-        listCheck(section.decisions) +
-        '<p class="sub-block-title">القيمة التصميمية</p>' +
-        listPlain(section.values) +
-        alertHtml +
+      '<button type="button" class="space-tab' + activeAttrs +
+        ' role="tab" id="space-tab-' + space.key + '" aria-controls="space-panel-' + space.key +
+        '" data-space="' + space.key + '">' + space.tabLabel + "</button>"
+    );
+  }
+
+  function renderSpacePanel(space, index) {
+    var noteHtml = space.note ? '<p class="plain-note">' + space.note + "</p>" : "";
+    // بدون سمة hidden الأصلية عمدًا: الإخفاء مشروط بالصنف js عبر CSS (راجع
+    // ‎.js .space-panel‎)، فإن تعطّل JavaScript تبقى كل المساحات ظاهرة.
+    return (
+      '<div class="space-panel' + (index === 0 ? " is-active" : "") + '" role="tabpanel" id="space-panel-' + space.key +
+        '" aria-labelledby="space-tab-' + space.key + '">' +
+        '<h3 class="card-title">' + space.name + "</h3>" +
+        renderSpaceCompare(space) +
+        '<div class="grid-2">' +
+          '<div class="brief-panel">' +
+            '<p class="sub-block-title">قرارات المصمم</p>' +
+            listCheck(space.designerDecisions) +
+          "</div>" +
+          '<div class="brief-panel">' +
+            '<p class="sub-block-title">القيمة التصميمية</p>' +
+            renderValueItems(space.designValues) +
+          "</div>" +
+        "</div>" +
+        noteHtml +
       "</div>"
     );
   }
 
-  function renderStep4(data) {
-    var sectionsHtml = data.sections.map(renderStep4Section).join("");
+  function renderStep5(data) {
+    var tabsHtml = data.spaces.map(renderSpaceTab).join("");
+    var panelsHtml = data.spaces.map(renderSpacePanel).join("");
+
     return (
       '<h2 class="step-heading">' + data.heading + "</h2>" +
       '<p class="narrative-text">' + data.intro + "</p>" +
-      sectionsHtml +
+      '<div class="space-tabs" role="tablist" aria-label="اختيار المساحة">' + tabsHtml + "</div>" +
+      '<div class="space-panels">' + panelsHtml + "</div>" +
       '<p class="image-caption">' + data.placeholderNote + "</p>"
     );
   }
 
-  /* ===== عرض المرحلة 5: الأثر =====
+  /* ===== عرض المرحلة 6: الأثر =====
      نقاط متتالية بلا كروت بدل الشبكة القديمة، بترتيب: قيمة/عنوان قصير → عنوان تفسيري (إن وُجد) → وصف. */
-  function renderStep5(data) {
+  function renderStep6(data) {
     var pointsHtml = data.impact
       .map(function (c) {
         var primary = c.value || c.title;
@@ -222,6 +306,77 @@
     document.getElementById("step3-content").innerHTML = renderStep3(CASE_DATA.step3);
     document.getElementById("step4-content").innerHTML = renderStep4(CASE_DATA.step4);
     document.getElementById("step5-content").innerHTML = renderStep5(CASE_DATA.step5);
+    document.getElementById("step6-content").innerHTML = renderStep6(CASE_DATA.step6);
+  }
+
+  /* ===== Accordion "ماذا شمل الترميم؟" (المرحلة 2) =====
+     قسم واحد مفتوح كحدّ أقصى؛ فتح قسم يغلق أي قسم آخر مفتوح تلقائيًا.
+     يعمل بالنقر (Desktop وMobile) وبلوحة المفاتيح (Enter/Space عبر <button> أصلًا). */
+  function initAccordion() {
+    var root = document.getElementById("works-accordion");
+    if (!root) return;
+    var items = Array.prototype.slice.call(root.querySelectorAll(".accordion-item"));
+
+    function setOpen(item, open) {
+      var trigger = item.querySelector(".accordion-trigger");
+      var panel = item.querySelector(".accordion-panel");
+      item.classList.toggle("is-open", open);
+      trigger.setAttribute("aria-expanded", open ? "true" : "false");
+      panel.style.maxHeight = open ? panel.scrollHeight + "px" : "0px";
+    }
+
+    items.forEach(function (item) {
+      var trigger = item.querySelector(".accordion-trigger");
+      trigger.addEventListener("click", function () {
+        var willOpen = !item.classList.contains("is-open");
+        items.forEach(function (other) {
+          if (other !== item) setOpen(other, false);
+        });
+        setOpen(item, willOpen);
+      });
+    });
+  }
+
+  /* ===== Tabs المساحات (المرحلة 5: الصالة/المطبخ/السطح) =====
+     Tab واحد ظاهر في كل مرة، بلا تغيير في hash أو رقم المرحلة. تبديل الـTab
+     يحرّك محتوى اللوحة الجديدة فقط (fade + translate بسيط) دون إعادة تشغيل
+     حركة دخول المرحلة كاملة. */
+  var currentSpaceKey = null;
+
+  function switchSpaceTab(newKey) {
+    if (!newKey || newKey === currentSpaceKey) return;
+    var oldTab = document.getElementById("space-tab-" + currentSpaceKey);
+    var newTab = document.getElementById("space-tab-" + newKey);
+    var oldPanel = document.getElementById("space-panel-" + currentSpaceKey);
+    var newPanel = document.getElementById("space-panel-" + newKey);
+    if (!newTab || !newPanel) return;
+
+    if (oldTab) {
+      oldTab.classList.remove("is-active");
+      oldTab.setAttribute("aria-selected", "false");
+    }
+    newTab.classList.add("is-active");
+    newTab.setAttribute("aria-selected", "true");
+
+    if (oldPanel) oldPanel.classList.remove("is-active");
+    newPanel.classList.add("is-active");
+    fadeUp(newPanel, { duration: 320, distance: 10 });
+
+    currentSpaceKey = newKey;
+  }
+
+  function initSpaceTabs() {
+    var root = document.querySelector(".space-tabs");
+    if (!root) return;
+    var tabs = Array.prototype.slice.call(root.querySelectorAll(".space-tab"));
+    var activeTab = root.querySelector(".space-tab.is-active") || tabs[0];
+    currentSpaceKey = activeTab ? activeTab.getAttribute("data-space") : null;
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        switchSpaceTab(tab.getAttribute("data-space"));
+      });
+    });
   }
 
   /* ============================================================
@@ -289,7 +444,7 @@
     return anim.finished ? anim.finished.catch(function () {}) : Promise.resolve();
   }
 
-  // تقسيم نص إلى كلمات (تُستخدم لعنوان المرحلة الثانية فقط — نص قصير لا يتشوّه).
+  // تقسيم نص إلى كلمات (تُستخدم لعنوان المرحلة الثالثة فقط — نص قصير لا يتشوّه).
   function wrapWords(el) {
     if (!el) return [];
     if (el.getAttribute("data-words-ready") === "1") {
@@ -370,13 +525,18 @@
     return (
       el.classList.contains("process-list") ||
       el.classList.contains("impact-grid") ||
-      el.classList.contains("impact-points")
+      el.classList.contains("impact-points") ||
+      el.classList.contains("photo-cards") ||
+      el.classList.contains("work-groups") ||
+      el.classList.contains("accordion") ||
+      el.classList.contains("brief-panels")
     );
   }
 
   // حركة دخول عامة لعناصر مرحلة: كل عنصر مباشر داخل الحاوية يدخل بترتيب.
-  // الحاويات المعروفة بأنها تضم عناصر متعددة (خطوات مسار / نقاط الأثر) تُعامل
-  // خصيصًا بحيث تظهر عناصرها الداخلية واحدًا تلو الآخر لا كوحدة واحدة.
+  // الحاويات المعروفة بأنها تضم عناصر متعددة (خطوات مسار / نقاط الأثر / كروت
+  // صور الترميم / كروت الأعمال) تُعامل خصيصًا بحيث تظهر عناصرها الداخلية
+  // واحدًا تلو الآخر لا كوحدة واحدة.
   function staggerChildren(containerEl, startIndex, startDelay) {
     if (!containerEl) return Promise.resolve();
     startIndex = startIndex || 0;
@@ -419,7 +579,8 @@
 
   // ===== المرحلة 1: إيقاع سردي خاص =====
   // مسار (سريع) → العنوان الثانوي (سريع) → النص السردي (بطيء، reveal تدريجي
-  // على مستوى الجمل) → الصور → بطاقة الرقم → السؤال الختامي → CTA.
+  // على مستوى الجمل) → الصور → عنوان "أبرز مظاهر التهالك" → عناصرها (stagger
+  // خفيف) → السؤال الختامي → CTA.
   function playStep1Intro() {
     var root = document.getElementById("step1-content");
     if (!root) return;
@@ -428,7 +589,8 @@
     var subtitle = root.querySelector(".step1-subtitle");
     var narrative = root.querySelector(".narrative-text");
     var imageRow = root.querySelector(".image-row");
-    var statCard = root.querySelector(".impact-card");
+    var highlightsHeading = root.querySelector(".section-subheading");
+    var chipsWrap = root.querySelector(".condition-chips");
     var question = root.querySelector(".plain-statement");
 
     if (REDUCE_MOTION) {
@@ -437,7 +599,10 @@
       revealWrapperOnly(imageRow);
       var imgs = imageRow ? Array.prototype.slice.call(imageRow.children) : [];
       imgs.forEach(revealInstant);
-      revealInstant(statCard);
+      revealInstant(highlightsHeading);
+      revealWrapperOnly(chipsWrap);
+      var chipsInstant = chipsWrap ? Array.prototype.slice.call(chipsWrap.children) : [];
+      chipsInstant.forEach(revealInstant);
       revealInstant(question);
       return;
     }
@@ -471,14 +636,23 @@
         });
         return last || Promise.resolve();
       })
-      .then(function () { return fadeUp(statCard, { duration: 420, delay: 60, distance: 14 }); })
+      .then(function () { return fadeUp(highlightsHeading, { duration: 360, delay: 40, distance: 10 }); })
+      .then(function () {
+        revealWrapperOnly(chipsWrap);
+        var chips = chipsWrap ? Array.prototype.slice.call(chipsWrap.children) : [];
+        var last;
+        chips.forEach(function (chip, i) {
+          last = fadeUp(chip, { duration: 340, delay: i * 90, distance: 10 });
+        });
+        return last || Promise.resolve();
+      })
       .then(function () { return fadeUp(question, { duration: 400, delay: 120, distance: 10 }); })
       .then(function () { nudgeCta(); });
   }
 
-  // ===== المرحلة 2: عنوان رئيسي أبطأ (كلمة-كلمة، نص قصير) ثم بقية البطاقات بسرعة طبيعية =====
-  function playStep2Intro() {
-    var root = document.getElementById("step2-content");
+  // ===== المرحلة 3 (Design Brief): عنوان رئيسي أبطأ (كلمة-كلمة، نص قصير) ثم بقية البطاقات بسرعة طبيعية =====
+  function playStep3Intro() {
+    var root = document.getElementById("step3-content");
     if (!root) return;
 
     var heading = root.querySelector(".step-heading");
@@ -501,56 +675,62 @@
     });
   }
 
-  // ===== المرحلة 4: نظام الحركة العام + تسلسل خاص فقط لصور كل قسم =====
-  // الكارد يدخل كوحدة كما في بقية المراحل، وبعد ذلك (وليس بدلًا منه) تظهر
-  // صورة "الحالة قبل الترميم" ثم صورة "المقترح التصميمي" بتأخير بسيط، قبل أن
-  // يظهر نص "قرارات المصمم" و"القيمة التصميمية" — دون المساس ببقية نظام الحركة.
-  function playStep4Intro() {
-    var root = document.getElementById("step4-content");
+  // ===== المرحلة 5 (من المعالجة إلى الملاءمة): عنوان → وصف → Tabs → صور
+  // اللوحة النشطة (الصالة افتراضيًا) → قرارات المصمم → القيمة التصميمية.
+  // تبديل الـTabs لاحقًا (switchSpaceTab) له حركته الخاصة المنفصلة ولا يُعيد
+  // تشغيل هذا التسلسل. */
+  function playStep5Intro() {
+    var root = document.getElementById("step5-content");
     if (!root) return;
 
-    var children = Array.prototype.slice.call(root.children);
+    var heading = root.querySelector(".step-heading");
+    var intro = root.querySelector(".narrative-text");
+    var tabs = root.querySelector(".space-tabs");
+    var panelsWrap = root.querySelector(".space-panels");
+    var activePanel = root.querySelector(".space-panel.is-active");
+    var note = root.querySelector(".image-caption");
+    var grid = activePanel ? activePanel.querySelector(".compare-grid") : null;
+    var pair = activePanel ? activePanel.querySelector(".grid-2") : null;
+    var figures = grid ? Array.prototype.slice.call(grid.children) : [];
+    var pairChildren = pair ? Array.prototype.slice.call(pair.children) : [];
 
     if (REDUCE_MOTION) {
-      children.forEach(function (child) {
-        revealInstant(child);
-        var grid = child.querySelector ? child.querySelector(".compare-grid") : null;
-        if (grid) {
-          revealWrapperOnly(grid);
-          Array.prototype.slice.call(grid.children).forEach(revealInstant);
-        }
-      });
+      [heading, intro, tabs, note].forEach(revealInstant);
+      revealWrapperOnly(panelsWrap);
+      revealInstant(activePanel);
+      revealWrapperOnly(grid);
+      figures.forEach(revealInstant);
+      revealWrapperOnly(pair);
+      pairChildren.forEach(revealInstant);
       return;
     }
 
-    var promises = [];
-    var runningDelay = 0;
+    fadeUp(heading, { duration: 380, delay: 0, distance: 12 });
+    fadeUp(intro, { duration: 380, delay: 90, distance: 12 });
+    fadeUp(tabs, { duration: 340, delay: 180, distance: 10 });
 
-    children.forEach(function (child) {
-      var grid = child.querySelector ? child.querySelector(".compare-grid") : null;
+    revealWrapperOnly(panelsWrap);
+    revealInstant(activePanel);
+    revealWrapperOnly(grid);
+    revealWrapperOnly(pair);
 
-      promises.push(fadeUp(child, { delay: runningDelay, duration: 400 }));
-
-      if (grid) {
-        var figures = Array.prototype.slice.call(grid.children);
-        revealWrapperOnly(grid);
-        figures.forEach(function (fig) { fig.style.opacity = "0"; });
-
-        var imgStart = runningDelay + 200;
-        figures.forEach(function (fig, i) {
-          promises.push(fadeUp(fig, { delay: imgStart + i * 260, duration: 380, distance: 12 }));
-        });
-
-        runningDelay = imgStart + Math.max(1, figures.length) * 260 + 180;
-      } else {
-        runningDelay += STAGGER_GAP;
-      }
+    var imgStart = 260;
+    figures.forEach(function (fig, i) {
+      fadeUp(fig, { delay: imgStart + i * 120, duration: 360, distance: 12 });
     });
 
-    Promise.all(promises).then(function () { nudgeCta(); });
+    var pairStart = imgStart + figures.length * 120 + 220;
+    pairChildren.forEach(function (child, i) {
+      fadeUp(child, { delay: pairStart + i * 110, duration: 380, distance: 12 });
+    });
+
+    var noteDelay = pairStart + pairChildren.length * 110 + 140;
+    fadeUp(note, { delay: noteDelay, duration: 320, distance: 8 });
+
+    wait(noteDelay + 200).then(function () { nudgeCta(); });
   }
 
-  // ===== المراحل 3 و5: نظام الحركة العام فقط =====
+  // ===== المراحل 2، 4 و6: نظام الحركة العام فقط (سرعة عادية، بلا سرد بطيء) =====
   function playGenericIntro(step) {
     var root = document.getElementById("step" + step + "-content");
     staggerChildren(root, 0, 0);
@@ -559,8 +739,8 @@
 
   function runStepEntrance(step) {
     if (step === 1) return playStep1Intro();
-    if (step === 2) return playStep2Intro();
-    if (step === 4) return playStep4Intro();
+    if (step === 3) return playStep3Intro();
+    if (step === 5) return playStep5Intro();
     return playGenericIntro(step);
   }
 
@@ -669,7 +849,7 @@
   }
 
   function stepFromHash() {
-    var match = /^#step-([1-5])$/.exec(window.location.hash);
+    var match = /^#step-([1-6])$/.exec(window.location.hash);
     return match ? Number(match[1]) : 1;
   }
 
@@ -693,6 +873,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     renderAllSteps();
+    initAccordion();
+    initSpaceTabs();
     cacheDom();
     initNav();
     goToStep(stepFromHash());

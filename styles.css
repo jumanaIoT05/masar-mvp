@@ -265,6 +265,24 @@ body::after {
   .step-heading { font-size: 28px; }
 }
 
+/* عنوان فرعي داخل مرحلة (يفصل بين قسمين ضمن نفس المرحلة، مثل "ماذا شمل الترميم؟") */
+.section-subheading {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--c-primary);
+  line-height: 1.3;
+}
+
+/* المرحلة الثانية: كروت صور الترميم الفعلي (صورة ثم عنوان ثم وصف) */
+.photo-card img {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-border);
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  margin-bottom: 12px;
+}
+
 /* ===== عناصر المرحلة الأولى (مسار / العنوان الثانوي / السرد) ===== */
 .step1-title {
   text-align: center;
@@ -289,6 +307,23 @@ body::after {
   text-align: center;
   max-width: 640px;
   margin-inline: auto;
+}
+
+/* المرحلة الأولى: أبرز مظاهر التهالك — chips مختصرة أخف من Card */
+.condition-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.condition-chip {
+  background: var(--c-neutral-soft);
+  border: 1px solid var(--c-neutral-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13.5px;
+  color: var(--c-text);
+  line-height: 1.5;
 }
 
 /* ===== نصوص عادية بلا Card (أسئلة/ملاحظات ختامية) ===== */
@@ -316,6 +351,88 @@ body::after {
   font-weight: 600;
   color: var(--c-text);
   line-height: 1.6;
+}
+
+/* سطر مساعد صغير (ملاحظة تهالك المرحلة 1 / تلميح Accordion المرحلة 2) */
+.helper-note {
+  font-size: 12px;
+  color: var(--c-text-muted);
+  line-height: 1.6;
+}
+
+.helper-note.is-centered {
+  text-align: center;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+/* المرحلة الثانية: Accordion "ماذا شمل الترميم؟" — صفوف نظيفة بدلًا من كروت
+   ثقيلة، border-bottom خفيف، عنوان مرجاني، سهم بنفسجي. تبدأ كل اللوحات
+   مغلقة بصريًا فقط عند نجاح JS (الصنف js)؛ بدون JS تبقى ظاهرة بالكامل ضمن
+   تدفق الصفحة الطبيعي، فلا يعتمد الوصول للمحتوى على تفاعل الـAccordion. */
+.accordion-item {
+  border-bottom: 1px solid var(--c-border);
+}
+
+.accordion-item:last-child {
+  border-bottom: none;
+}
+
+.accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 14px 6px;
+  font-family: inherit;
+  font-size: 14.5px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.accordion-title {
+  font-weight: 600;
+  color: var(--c-accent);
+}
+
+.accordion-arrow {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--c-primary);
+  transition: transform var(--motion-fast) ease;
+}
+
+.accordion-item.is-open .accordion-arrow {
+  transform: rotate(180deg);
+}
+
+.accordion-trigger:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .accordion-trigger:hover {
+    background: var(--c-accent-soft);
+  }
+  .accordion-item:not(.is-open) .accordion-trigger:hover .accordion-arrow {
+    transform: translateX(-3px);
+  }
+}
+
+.js .accordion-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 300ms ease;
+}
+
+.accordion-panel-inner {
+  padding: 0 6px 16px;
 }
 
 .reveal-word,
@@ -581,6 +698,82 @@ body::after {
 
 .scope-desc { font-size: 14px; color: var(--c-text); }
 
+/* ===== المرحلة الثالثة: Brief Board =====
+   لوحتان علويتان خفيفتان (أسرة/مسكن) → عنصر ربط بصري → شريط خفيف →
+   لوحة رئيسية بارزة "أين يبدأ دور مسار؟". بلا Card ثقيلة، بلا Accordion. */
+.brief-panel {
+  background: var(--c-neutral-soft);
+  border-inline-start: 3px solid var(--c-accent-border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.brief-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--c-accent);
+  margin: -6px 0;
+}
+
+.brief-connector-line {
+  width: 2px;
+  height: 18px;
+  background: var(--c-accent-border);
+}
+
+.brief-strip {
+  background: var(--c-neutral-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  text-align: center;
+}
+
+.brief-strip-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-neutral-text);
+  margin-bottom: 4px;
+}
+
+.brief-strip-text {
+  font-size: 13.5px;
+  color: var(--c-text);
+}
+
+.brief-highlight-label {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-accent);
+}
+
+.brief-highlight {
+  background: var(--c-accent-soft);
+  border: 1.5px solid var(--c-accent-border);
+  border-radius: var(--radius-md);
+  padding: 22px 20px;
+}
+
+.brief-highlight-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--c-primary);
+  margin-bottom: 12px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brief-highlight {
+    transition: box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
+  }
+  .brief-highlight:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+}
+
 /* الميزانية (مكوّنات عامة قد لا تُستخدم في كل الحالات) */
 .budget-total {
   display: flex;
@@ -733,9 +926,10 @@ body::after {
   .process-step .body { padding: 0 8px; }
 }
 
-/* المرحلة الرابعة: مقارنة "الحالة قبل الترميم" مقابل "المقترح التصميمي عبر
-   مسار" — بجانب بعض على Desktop، وصورة الحالة أولًا ثم المقترح تحتها على
-   Mobile. التسمية أسفل كل صورة (Caption) لا Overlay فوقها. */
+/* مقارنة "قبل" مقابل "المقترح التصميمي عبر مسار" (المراحل 4 و5) — بجانب
+   بعض على Desktop (الأول في DOM = يمين في RTL، أي: قبل يمين / المقترح
+   يسار)، وصورة الحالة أولًا ثم المقترح تحتها على Mobile. التسمية أسفل كل
+   صورة (Caption) لا Overlay فوقها. */
 .compare-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -745,6 +939,84 @@ body::after {
 
 @media (min-width: 720px) {
   .compare-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* المرحلة الخامسة: Tabs المساحات (الصالة/المطبخ/السطح) */
+.space-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--c-border);
+  overflow-x: auto;
+}
+
+.space-tab {
+  flex: 1 1 auto;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.space-tab.is-active {
+  color: var(--c-primary);
+  border-bottom-color: var(--c-primary);
+}
+
+.space-tab:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .space-tab:not(.is-active):hover {
+    color: var(--c-text);
+    background: var(--c-neutral-soft);
+  }
+}
+
+/* لوحات المساحات: لوحة واحدة ظاهرة فقط عند نجاح JS (الصنف js)؛ بدون JS
+   تبقى الثلاث ظاهرة ومتكدسة، فلا يعتمد الوصول للمحتوى على تفاعل الـTabs. */
+.js .space-panel {
+  display: none;
+}
+
+.js .space-panel.is-active {
+  display: block;
+}
+
+/* المرحلة الخامسة: "القيمة التصميمية" كعناصر صغيرة خفيفة، Grid 2×2 على
+   Desktop إن كانت 4 قيم، وتكدس رأسي على Mobile. */
+.value-items {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.value-item {
+  background: var(--c-neutral-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.value-item-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.value-item-desc {
+  font-size: 12px;
+  color: var(--c-text-muted);
+  margin-top: 2px;
+  line-height: 1.5;
 }
 
 .change-desc {
@@ -889,4 +1161,14 @@ body::after {
     transform: none;
     transition-duration: 140ms;
   }
+
+  .accordion-arrow { transition: none; }
+  .accordion-item:not(.is-open) .accordion-trigger:hover .accordion-arrow {
+    transform: none;
+  }
+  .accordion-trigger:hover { transition: none; }
+  .js .accordion-panel { transition-duration: 1ms; }
+
+  .brief-highlight { transition: none; }
+  .brief-highlight:hover { transform: none; }
 }
